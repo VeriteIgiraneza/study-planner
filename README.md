@@ -3,7 +3,7 @@
 
 A planner for university students that automatically schedules assignment work into their available time and learns from how long tasks actually take.
 
-> Status: In development. Student sign-up is complete with validation, BCrypt password hashing, and automated tests. Login and scheduling features are next.
+> Status: In development. Sign-up and JWT login are complete with automated tests and CI. Assignment and scheduling features are next.
 
 ## The problem
 
@@ -12,6 +12,7 @@ Students know their deadlines but not when they'll actually do the work. Assignm
 ## Implemented
 
 - Student sign-up API with input validation and duplicate-email protection
+- Login with JWT access tokens, Spring Security OAuth2 Resource Server; all other endpoints require a valid token
 - Passwords hashed with BCrypt; hashes never returned by the API
 - Standardized error responses (RFC 9457 Problem Details)
 - Database schema managed with Liquibase migrations
@@ -79,6 +80,12 @@ set DB_PASSWORD=your_password
 mvnw.cmd spring-boot:run
 ```
 
+Also set `JWT_SECRET`, the key used to sign login tokens at least 32 characters. On macOS/Linux you can generate one with:
+```bash
+export JWT_SECRET=$(openssl rand -base64 32)
+```
+On Windows, set it the same way as the other variables, using any random string of 32+ characters.
+
 > Environment variables set this way only last for the current terminal window.
 
 #### Keeping variables between sessions (optional)
@@ -108,6 +115,28 @@ Responses:
 - `201 Created` with the new user (no password data)
 - `400 Bad Request` with per-field validation errors
 - `409 Conflict` if the email is already registered
+
+### `POST /api/auth/login`
+
+Request:
+```json
+{
+  "email": "jane@example.com",
+  "password": "password123"
+}
+```
+
+Responses:
+- `200 OK` with `accessToken`, `tokenType` ("Bearer"), and `expiresIn` (seconds)
+- `401 Unauthorized` for an unknown email or wrong password (same message for both)
+
+### `GET /api/users/me`
+
+Requires the header `Authorization: Bearer <accessToken>`.
+
+Responses:
+- `200 OK` with the logged-in user's info
+- `401 Unauthorized` if the token is missing, invalid, or expired
 
 ## Running tests
 
