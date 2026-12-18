@@ -1,0 +1,79 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-18-create-assignments-table
+      author: veriteigiraneza
+      changes:
+        - createTable:
+            tableName: assignments
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              # Which student owns this assignment. The foreign key guarantees
+              # it points to a real user; deleteCascade removes a user's
+              # assignments if the user is deleted.
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_assignments_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: title
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              # Optional: a student may not tie every assignment to a course.
+              - column:
+                  name: course
+                  type: VARCHAR(100)
+
+              - column:
+                  name: due_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              # Stored in minutes (whole numbers avoid decimal rounding issues).
+              - column:
+                  name: estimated_minutes
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: completed
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        # The database itself rejects zero or negative estimates,
+        # even if a bug in Java code let one through.
+        - sql:
+            sql: ALTER TABLE assignments ADD CONSTRAINT chk_assignments_estimated_minutes CHECK (estimated_minutes > 0)
+
+        # PostgreSQL doesn't index foreign keys automatically.
+        # Nearly every query filters by user_id, so this keeps them fast.
+        - createIndex:
+            tableName: assignments
+            indexName: idx_assignments_user_id
+            columns:
+              - column:
+                  name: user_id
