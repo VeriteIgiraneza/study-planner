@@ -3,7 +3,7 @@
 
 A planner for university students that automatically schedules assignment work into their available time and learns from how long tasks actually take.
 
-> Status: In development. Sign-up and JWT login are complete with automated tests and CI. Assignment and scheduling features are next.
+> Status: In development. Sign-up, JWT login, and assignment management are complete with automated tests and CI. The auto-scheduler is next.
 
 ## The problem
 
@@ -13,6 +13,7 @@ Students know their deadlines but not when they'll actually do the work. Assignm
 
 - Student sign-up API with input validation and duplicate-email protection
 - Login with JWT access tokens, Spring Security OAuth2 Resource Server; all other endpoints require a valid token
+- Assignments API (create, list, update, delete); each student can only access their own assignments
 - Passwords hashed with BCrypt; hashes never returned by the API
 - Standardized error responses (RFC 9457 Problem Details)
 - Database schema managed with Liquibase migrations
@@ -137,6 +138,34 @@ Requires the header `Authorization: Bearer <accessToken>`.
 Responses:
 - `200 OK` with the logged-in user's info
 - `401 Unauthorized` if the token is missing, invalid, or expired
+
+### Assignments
+
+All assignment endpoints require `Authorization: Bearer <accessToken>`. Students can only access their own assignments; another student's assignment returns `404`.
+
+| Method | Path | Success |
+| --- | --- | --- |
+| `POST` | `/api/assignments` | `201 Created` |
+| `GET` | `/api/assignments` | `200 OK`, soonest due first |
+| `GET` | `/api/assignments/{id}` | `200 OK` |
+| `PUT` | `/api/assignments/{id}` | `200 OK` |
+| `DELETE` | `/api/assignments/{id}` | `204 No Content` |
+
+Request body for `POST` and `PUT`:
+```json
+{
+  "title": "History essay",
+  "course": "HIST 101",
+  "dueAt": "2027-01-15T23:59:00Z",
+  "estimatedMinutes": 300,
+  "completed": false
+}
+```
+
+- `title` required (max 200), `course` optional (max 100)
+- `dueAt` required, ISO-8601 in UTC
+- `estimatedMinutes` required, at least 1
+- `completed` optional on `PUT` (defaults to false); ignored on `POST`
 
 ## Running tests
 
