@@ -2,6 +2,7 @@ package com.veriteigiraneza.backend.assignment;
 
 import java.time.Instant;
 
+import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import com.veriteigiraneza.backend.user.User;
@@ -47,8 +48,10 @@ public class Assignment {
     @Column(nullable = false)
     private boolean completed;
 
-    // Set by the database default on insert, never written by Java.
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    // Hibernate sets this once on insert, so the create response includes it.
+    // updatable = false: it can never change after that.
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     // Hibernate refreshes this automatically every time the assignment is saved.

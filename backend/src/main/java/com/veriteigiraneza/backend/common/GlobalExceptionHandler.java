@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.veriteigiraneza.backend.assignment.AssignmentNotFoundException;
 import com.veriteigiraneza.backend.auth.InvalidCredentialsException;
 import com.veriteigiraneza.backend.user.EmailInUseException;
 import com.veriteigiraneza.backend.user.UserNotFoundException;
@@ -36,6 +37,12 @@ public class GlobalExceptionHandler {
     // Valid token, but the user no longer exists 404.
     @ExceptionHandler(UserNotFoundException.class)
     public ProblemDetail handleUserNotFound(UserNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    //Missing assignment OR another student's assignment the same 404.
+    @ExceptionHandler(AssignmentNotFoundException.class)
+    public ProblemDetail handleAssignmentNotFound(AssignmentNotFoundException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
